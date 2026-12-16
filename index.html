@@ -1,126 +1,21 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#10151d">
-  <title>MEGASTRUCTURE · TESTE WEBGPU</title>
-  <style>
-    :root{color-scheme:dark;font-family:Consolas,monospace;background:#10151d;color:#dce7f4}
-    *{box-sizing:border-box}
-    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d}
-    canvas{display:block;width:100%;height:100%}
-    #status{position:fixed;z-index:2;left:14px;top:14px;max-width:min(560px,calc(100vw - 28px));padding:12px 14px;background:#08111ddd;border:1px solid #52718e;border-radius:8px;line-height:1.55;box-shadow:0 5px 24px #0008;pointer-events:none}
-    #status strong{color:#83d9ff}
-    #help{position:fixed;z-index:2;right:14px;bottom:14px;padding:10px 12px;background:#08111dcc;border:1px solid #52718e;border-radius:8px;color:#c6d5e5;font-size:12px;line-height:1.5;pointer-events:none}
-    #error{color:#ff9b91;white-space:pre-wrap}
-  </style>
+<meta charset="utf-8">
+<title>Jogo WebGPU</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; font-family: system-ui, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: fixed; left: 12px; top: 12px; padding: 8px 12px; background: rgba(0,0,0,.6); color: #fff;
+         border-radius: 8px; font-size: 14px; line-height: 1.5; pointer-events: none; white-space: pre; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.webgpu.js" } }
+</script>
 </head>
 <body>
-  <div id="status"><strong>MEGASTRUCTURE — TESTE WEBGPU</strong><br><span id="state">Verificando suporte à GPU…</span><br><span id="detail"></span><br><span id="error"></span></div>
-  <div id="help">Arraste o mouse para girar a câmera · scroll para aproximar/afastar</div>
-
-  <script type="module">
-    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.webgpu.js';
-
-    const state = document.querySelector('#state');
-    const detail = document.querySelector('#detail');
-    const errorBox = document.querySelector('#error');
-    const say = (message) => { state.textContent = message; };
-
-    async function start() {
-      if (!('gpu' in navigator)) {
-        throw new Error('Este navegador/Electron não expõe navigator.gpu. Atualize o Electron e confira o suporte da GPU/driver.');
-      }
-      const adapter = await navigator.gpu.requestAdapter();
-      if (!adapter) throw new Error('WebGPU existe, mas não foi possível obter um adaptador de GPU.');
-
-      say('Adaptador WebGPU encontrado. Inicializando Three.js…');
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x10151d);
-      scene.fog = new THREE.Fog(0x10151d, 24, 85);
-
-      const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 150);
-      camera.position.set(8, 7, 12);
-
-      const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
-      renderer.setSize(innerWidth, innerHeight);
-      renderer.setClearColor(0x10151d);
-      document.body.appendChild(renderer.domElement);
-      await renderer.init();
-
-      scene.add(new THREE.HemisphereLight(0xb9d9ff, 0x26303d, 2.0));
-      const sun = new THREE.DirectionalLight(0xffe2b5, 3.0);
-      sun.position.set(8, 14, 6);
-      scene.add(sun);
-
-      const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(200, 200),
-        new THREE.MeshStandardMaterial({ color: 0x202a35, roughness: 0.94 })
-      );
-      ground.rotation.x = -Math.PI / 2;
-      ground.position.y = -0.06;
-      scene.add(ground);
-      const grid = new THREE.GridHelper(200, 100, 0x55718b, 0x344657);
-      grid.position.y = 0.01;
-      scene.add(grid);
-
-      const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-      const colors = [0x4bb3d3, 0x7d91e8, 0xe3a45b, 0x65c69a, 0xc77bd8];
-      const cubes = [];
-      for (let i = 0; i < 18; i++) {
-        const h = 1.2 + Math.random() * 5.5;
-        const mesh = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: 0.58, metalness: 0.12 }));
-        mesh.scale.set(1.1 + Math.random() * 1.8, h, 1.1 + Math.random() * 1.8);
-        mesh.position.set((Math.random() - 0.5) * 28, h / 2, (Math.random() - 0.5) * 28);
-        scene.add(mesh);
-        cubes.push(mesh);
-      }
-      const marker = new THREE.Mesh(new THREE.TorusKnotGeometry(1.15, 0.28, 120, 16), new THREE.MeshStandardMaterial({ color: 0xffc36e, metalness: 0.45, roughness: 0.3 }));
-      marker.position.set(0, 2.3, 0);
-      scene.add(marker);
-
-      let yaw = 0.55, pitch = 0.42, distance = 19;
-      let dragging = false, lastX = 0, lastY = 0;
-      renderer.domElement.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); });
-      renderer.domElement.addEventListener('pointerup', () => dragging = false);
-      renderer.domElement.addEventListener('pointercancel', () => dragging = false);
-      renderer.domElement.addEventListener('pointermove', e => {
-        if (!dragging) return;
-        yaw -= (e.clientX - lastX) * 0.006;
-        pitch = Math.max(0.08, Math.min(1.35, pitch + (e.clientY - lastY) * 0.004));
-        lastX = e.clientX; lastY = e.clientY;
-      });
-      renderer.domElement.addEventListener('wheel', e => { distance = Math.max(7, Math.min(45, distance + e.deltaY * 0.018)); }, { passive: true });
-
-      function resize() {
-        camera.aspect = innerWidth / innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(innerWidth, innerHeight);
-      }
-      addEventListener('resize', resize);
-
-      say('Three.js inicializado com adaptador WebGPU.');
-      detail.textContent = 'Cena 3D de teste carregada · Three.js r181 · sem scripts antigos.';
-      const clock = new THREE.Clock();
-      renderer.setAnimationLoop(() => {
-        const t = clock.getElapsedTime();
-        marker.rotation.x = t * 0.35;
-        marker.rotation.y = t * 0.65;
-        for (let i = 0; i < cubes.length; i++) cubes[i].rotation.y = Math.sin(t * 0.35 + i) * 0.08;
-        camera.position.set(Math.sin(yaw) * Math.cos(pitch) * distance, Math.sin(pitch) * distance, Math.cos(yaw) * Math.cos(pitch) * distance);
-        camera.lookAt(0, 1.5, 0);
-        renderer.render(scene, camera);
-      });
-    }
-
-    start().catch(error => {
-      console.error(error);
-      say('FALHA AO INICIAR WEBGPU.');
-      errorBox.textContent = error?.message || String(error);
-      detail.textContent = 'Abra o DevTools (F12) para ver o erro completo.';
-    });
-  </script>
+<div id="hud">Carregando...</div>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>
