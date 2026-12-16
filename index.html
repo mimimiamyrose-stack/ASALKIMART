@@ -1,26 +1,77 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <title>Jogo WebGPU</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; font-family: system-ui, sans-serif; }
-  canvas { display: block; width: 100%; height: 100%; }
-  #hud { position: fixed; left: 12px; top: 12px; padding: 8px 12px; background: rgba(0,0,0,.6); color: #fff;
-         border-radius: 8px; font-size: 14px; line-height: 1.5; pointer-events: none; white-space: pre; }
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  font-family: system-ui, sans-serif;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#hud {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  padding: 8px 12px;
+  background: rgba(0,0,0,.6);
+  color: #fff;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  pointer-events: none;
+  white-space: pre-wrap;
+  z-index: 10;
+}
 </style>
+
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.webgpu.js" } }
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.webgpu.js"
+  }
+}
 </script>
 </head>
+
 <body>
-<div id="hud">Carregando...</div>
+
+<div id="hud">Carregando WebGPU...</div>
+
 <script>
-  const showErr = (m) => { const h = document.getElementById('hud'); h.style.background = 'rgba(180,0,0,.85)'; h.style.pointerEvents = 'auto'; h.textContent = 'ERRO: ' + m; };
-  addEventListener('error', (e) => showErr((e.message || 'falha ao carregar') + (e.filename ? '\n' + e.filename.split('/').slice(-2).join('/') + ':' + e.lineno : '')));
-  addEventListener('unhandledrejection', (e) => showErr(String(e.reason && e.reason.stack || e.reason)));
+const showErr = (m) => {
+  const h = document.getElementById('hud');
+  h.style.background = 'rgba(180,0,0,.85)';
+  h.style.pointerEvents = 'auto';
+  h.textContent = 'ERRO: ' + m;
+};
+
+addEventListener('error', (e) => {
+  showErr(
+    (e.message || 'falha ao carregar') +
+    (e.filename ? '\n' + e.filename.split('/').slice(-2).join('/') + ':' + e.lineno : '')
+  );
+});
+
+addEventListener('unhandledrejection', (e) => {
+  showErr(String(e.reason && e.reason.stack || e.reason));
+});
 </script>
-<script type="module" src="./main.js">
+
+<script type="module" src="./main.js"></script>
+
 </body>
 </html>
+```
