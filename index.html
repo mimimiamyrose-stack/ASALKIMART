@@ -21,6 +21,6 @@
   addEventListener('error', (e) => showErr((e.message || 'falha ao carregar') + (e.filename ? '\n' + e.filename.split('/').slice(-2).join('/') + ':' + e.lineno : '')));
   addEventListener('unhandledrejection', (e) => showErr(String(e.reason && e.reason.stack || e.reason)));
 </script>
-<script type="module" src="./src/main.js" onerror="showErr('não consegui carregar src/main.js (ou um import dele: car.js / three)')"></script>
+<script type="module" src="./main.js">
 </body>
 </html>
