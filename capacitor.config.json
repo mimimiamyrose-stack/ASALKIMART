@@ -1,0 +1,13 @@
+{
+	"appId": "com.megastructure.game",
+	"appName": "MEGASTRUCTURE",
+	"webDir": "www",
+	"backgroundColor": "#14110e",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"allowMixedContent": false,
+		"backgroundColor": "#14110e"
+	}
+}
