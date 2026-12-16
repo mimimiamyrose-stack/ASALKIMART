@@ -3,12 +3,24 @@ import { Car, CITY_SIZE, HALF, clampToCity } from './car.js';
 
 // ---------- Renderer / cena ----------
 const hud = document.getElementById('hud');
-const renderer = new THREE.WebGPURenderer({ antialias: true }); // cai pra WebGL2 se não houver WebGPU
+async function makeRenderer() {
+  const opts = { antialias: true };
+  try {
+    const r = new THREE.WebGPURenderer(opts);
+    await Promise.race([r.init(), new Promise((_, rej) => setTimeout(() => rej(new Error('WebGPU init demorou demais')), 5000))]);
+    return r;
+  } catch (e) {
+    console.warn('WebGPU falhou, usando WebGL2:', e);
+    const r = new THREE.WebGPURenderer({ ...opts, forceWebGL: true });
+    await r.init();
+    return r;
+  }
+}
+const renderer = await makeRenderer();
 renderer.shadowMap.enabled = true;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
-await renderer.init();
 const backend = renderer.backend?.isWebGPUBackend ? 'WebGPU' : 'WebGL2 (fallback)';
 
 const scene = new THREE.Scene();
